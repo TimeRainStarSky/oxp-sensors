@@ -45,6 +45,7 @@ enum oxp_board {
 	aya_neo_air,
 	aya_neo_air_pro,
 	aya_neo_geek,
+	oxp_fly,
 	oxp_mini_amd,
 	oxp_mini_amd_a07,
 	oxp_mini_amd_pro,
@@ -111,6 +112,13 @@ static const struct dmi_system_id dmi_table[] = {
 			DMI_EXACT_MATCH(DMI_BOARD_NAME, "GEEK"),
 		},
 		.driver_data = (void *)aya_neo_geek,
+	},
+	{
+		.matches = {
+			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
+			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER F1"),
+		},
+		.driver_data = (void *)oxp_fly,
 	},
 	{
 		.matches = {
@@ -187,8 +195,9 @@ static int tt_toggle_enable(void)
 		reg = OXP_OLD_TURBO_SWITCH_REG;
 		val = OXP_OLD_TURBO_TAKE_VAL;
 		break;
-	case oxp_mini_amd_pro:
 	case aok_zoe_a1:
+	case oxp_fly:
+	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
 		val = OXP_TURBO_TAKE_VAL;
 		break;
@@ -208,8 +217,9 @@ static int tt_toggle_disable(void)
 		reg = OXP_OLD_TURBO_SWITCH_REG;
 		val = OXP_OLD_TURBO_RETURN_VAL;
 		break;
-	case oxp_mini_amd_pro:
 	case aok_zoe_a1:
+	case oxp_fly:
+	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
 		val = OXP_TURBO_RETURN_VAL;
 		break;
@@ -253,8 +263,9 @@ static ssize_t tt_toggle_show(struct device *dev,
 	case oxp_mini_amd_a07:
 		reg = OXP_OLD_TURBO_SWITCH_REG;
 		break;
-	case oxp_mini_amd_pro:
 	case aok_zoe_a1:
+	case oxp_fly:
+	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
 		break;
 	default:
@@ -324,6 +335,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 				*val = (*val * 255) / 100;
 				break;
+			case oxp_fly:
 			case oxp_mini_amd_pro:
 			case aok_zoe_a1:
 			default:
@@ -366,6 +378,7 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 				val = (val * 100) / 255;
 				break;
+			case oxp_fly:
 			case aok_zoe_a1:
 			case oxp_mini_amd_pro:
 			default:
