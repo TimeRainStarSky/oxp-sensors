@@ -335,9 +335,9 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 				*val = (*val * 255) / 100;
 				break;
+			case aok_zoe_a1:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
-			case aok_zoe_a1:
 			default:
 				break;
 			}
@@ -378,8 +378,8 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 				val = (val * 100) / 255;
 				break;
-			case oxp_fly:
 			case aok_zoe_a1:
+			case oxp_fly:
 			case oxp_mini_amd_pro:
 			default:
 				break;
