@@ -45,6 +45,8 @@ enum oxp_board {
 	aya_neo_air,
 	aya_neo_air_pro,
 	aya_neo_geek,
+	oxp_2,
+	oxp_2_pro,
 	oxp_fly,
 	oxp_mini_amd,
 	oxp_mini_amd_a07,
@@ -59,16 +61,17 @@ static enum oxp_board board;
 #define OXP_SENSOR_PWM_REG		0x4B /* PWM reading is 1 register long */
 
 /* Turbo button takeover function
- * Older boards have different values and EC registers
+ * Different boards have different values and EC registers
  * for the same function
  */
-#define OXP_OLD_TURBO_SWITCH_REG	0x1E
-#define OXP_OLD_TURBO_TAKE_VAL		0x01
-#define OXP_OLD_TURBO_RETURN_VAL	0x00
-
 #define OXP_TURBO_SWITCH_REG		0xF1
 #define OXP_TURBO_TAKE_VAL		0x40
-#define OXP_TURBO_RETURN_VAL		0x00
+#define OXP_TURBO_RETURN_VAL		0x00 /* Common return val */
+
+#define OXP_2_TURBO_SWITCH_REG		0xEB /* OXP2 and OXP2 Pro */
+#define OXP_MINI_TURBO_SWITCH_REG	0x1E /* Mini AO7 */
+#define OXP_MINI_TURBO_TAKE_VAL		0x01
+
 
 static const struct dmi_system_id dmi_table[] = {
 	{
@@ -112,6 +115,20 @@ static const struct dmi_system_id dmi_table[] = {
 			DMI_EXACT_MATCH(DMI_BOARD_NAME, "GEEK"),
 		},
 		.driver_data = (void *)aya_neo_geek,
+	},
+	{
+		.matches = {
+			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
+			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 ARP23"),
+		},
+		.driver_data = (void *)oxp_2,
+	},
+	{
+		.matches = {
+			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
+			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 PRO ARP23P"),
+		},
+		.driver_data = (void *)oxp_2_pro,
 	},
 	{
 		.matches = {
@@ -192,13 +209,18 @@ static int tt_toggle_enable(void)
 
 	switch (board) {
 	case oxp_mini_amd_a07:
-		reg = OXP_OLD_TURBO_SWITCH_REG;
-		val = OXP_OLD_TURBO_TAKE_VAL;
+		reg = OXP_MINI_TURBO_SWITCH_REG;
+		val = OXP_MINI_TURBO_TAKE_VAL;
 		break;
 	case aok_zoe_a1:
 	case oxp_fly:
 	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
+		val = OXP_TURBO_TAKE_VAL;
+		break;
+	case oxp_2:
+	case oxp_2_pro:
+		reg = OXP_2_TURBO_SWITCH_REG;
 		val = OXP_TURBO_TAKE_VAL;
 		break;
 	default:
@@ -214,13 +236,18 @@ static int tt_toggle_disable(void)
 
 	switch (board) {
 	case oxp_mini_amd_a07:
-		reg = OXP_OLD_TURBO_SWITCH_REG;
-		val = OXP_OLD_TURBO_RETURN_VAL;
+		reg = OXP_MINI_TURBO_SWITCH_REG;
+		val = OXP_TURBO_RETURN_VAL;
 		break;
 	case aok_zoe_a1:
 	case oxp_fly:
 	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
+		val = OXP_TURBO_RETURN_VAL;
+		break;
+	case oxp_2:
+	case oxp_2_pro:
+		reg = OXP_2_TURBO_SWITCH_REG;
 		val = OXP_TURBO_RETURN_VAL;
 		break;
 	default:
@@ -261,12 +288,16 @@ static ssize_t tt_toggle_show(struct device *dev,
 
 	switch (board) {
 	case oxp_mini_amd_a07:
-		reg = OXP_OLD_TURBO_SWITCH_REG;
+		reg = OXP_MINI_TURBO_SWITCH_REG;
 		break;
 	case aok_zoe_a1:
 	case oxp_fly:
 	case oxp_mini_amd_pro:
 		reg = OXP_TURBO_SWITCH_REG;
+		break;
+	case oxp_2:
+	case oxp_2_pro:
+		reg = OXP_2_TURBO_SWITCH_REG;
 		break;
 	default:
 		return -EINVAL;
@@ -336,6 +367,8 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 				*val = (*val * 255) / 100;
 				break;
 			case aok_zoe_a1:
+			case oxp_2:
+			case oxp_2_pro:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
 			default:
@@ -379,6 +412,8 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 				val = (val * 100) / 255;
 				break;
 			case aok_zoe_a1:
+			case oxp_2:
+			case oxp_2_pro:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
 			default:
