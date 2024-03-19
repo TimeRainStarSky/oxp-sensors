@@ -50,10 +50,7 @@ enum oxp_board {
 	aya_neo_air_pro,
 	aya_neo_geek,
 	aya_neo_geek_1s,
-	aya_neo_next,
-	aya_neo_next_advance,
-	aya_neo_next_lite,
-	aya_neo_next_pro,
+	aya_neo_kun,
 	orange_pi_neo_01,
 	oxp_2,
 	oxp_fly,
@@ -172,9 +169,9 @@ static const struct dmi_system_id dmi_table[] = {
 	{
 		.matches = {
 			DMI_MATCH(DMI_BOARD_VENDOR, "AYANEO"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "NEXT Lite"),
+			DMI_EXACT_MATCH(DMI_BOARD_NAME, "KUN"),
 		},
-		.driver_data = (void *)aya_neo_next_lite,
+		.driver_data = (void *)aya_neo_kun,
 	},
 	{
 		.matches = {
@@ -414,7 +411,7 @@ static int oxp_pwm_enable(void)
 	case aya_neo_air_pro:
 	case aya_neo_geek:
 	case aya_neo_geek_1s:
-	case aya_neo_next_lite:
+	case aya_neo_kun:
 	case oxp_mini_amd:
 	case oxp_mini_amd_a07:
 	case aok_zoe_a1:
@@ -442,7 +439,7 @@ static int oxp_pwm_disable(void)
 	case aya_neo_air_pro:
 	case aya_neo_geek:
 	case aya_neo_geek_1s:
-	case aya_neo_next_lite:
+	case aya_neo_kun:
 	case oxp_mini_amd:
 	case oxp_mini_amd_a07:
 	case aok_zoe_a1:
@@ -490,7 +487,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_pro:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
-			case aya_neo_next_lite:
+			case aya_neo_kun:
 			case oxp_mini_amd:
 			case oxp_mini_amd_a07:
 			case aok_zoe_a1:
@@ -524,7 +521,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_pro:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
-			case aya_neo_next_lite:
+			case aya_neo_kun:
 			case oxp_mini_amd:
 			case oxp_mini_amd_a07:
 				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
@@ -559,7 +556,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_pro:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
-			case aya_neo_next_lite:
+			case aya_neo_kun:
 			case oxp_mini_amd:
 			case oxp_mini_amd_a07:
 			case oxp_2:
@@ -607,7 +604,7 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_pro:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
-			case aya_neo_next_lite:
+			case aya_neo_kun:
 			case oxp_mini_amd:
 			case oxp_mini_amd_a07:
 				val = (val * 100) / 255;
