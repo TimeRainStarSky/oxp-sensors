@@ -426,7 +426,25 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 	case hwmon_fan:
 		switch (attr) {
 		case hwmon_fan_input:
-			return read_from_ec(OXP_SENSOR_FAN_REG, 2, val);
+			switch (board) {
+			case orange_pi_neo_01:
+				return read_from_ec(ORANGEPI_SENSOR_FAN_REG, 2, val);
+			case aya_neo_2:
+			case aya_neo_air:
+			case aya_neo_air_plus_mendo:
+			case aya_neo_air_pro:
+			case aya_neo_geek:
+			case oxp_mini_amd:
+			case oxp_mini_amd_a07:
+			case aok_zoe_a1:
+			case oxp_2:
+			case oxp_fly:
+			case oxp_mini_amd_pro:
+				return read_from_ec(OXP_SENSOR_FAN_REG, 2, val);
+			default:
+				break;
+			}
+
 		default:
 			break;
 		}
@@ -466,7 +484,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 		case hwmon_pwm_enable:
 			switch (board) {
 			case orange_pi_neo_01:
-				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val);
+				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val) == ORANGEPI_SENSOR_MANUAL;
 			case aok_zoe_a1:
 			case aya_neo_2:
 			case aya_neo_air:
