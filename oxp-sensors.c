@@ -484,7 +484,9 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 		case hwmon_pwm_enable:
 			switch (board) {
 			case orange_pi_neo_01:
-				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val) == ORANGEPI_SENSOR_MANUAL;
+				ret = read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val);
+				*val = (*val == ORANGEPI_SENSOR_MANUAL);
+				return ret;
 			case aok_zoe_a1:
 			case aya_neo_2:
 			case aya_neo_air:
