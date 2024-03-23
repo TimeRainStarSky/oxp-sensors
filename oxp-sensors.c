@@ -554,7 +554,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case gpd_win_4:
 			case gpd_win_max_2:
 			case gpd_win_mini:
-				ret = read_from_ec(ORANGEPI_SENSOR_PWM_REG, 1, val);
+				ret = read_from_ec(GPD_SENSOR_PWM_REG, 1, val);
 				if (ret)
 					return ret;
 				if (*val != PWM_MODE_AUTO)
@@ -594,15 +594,15 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			return 0;
 		case hwmon_pwm_enable:
 			switch (board) {
-			case orange_pi_neo:
-				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val);
 			case gpd_win_3:
 			case gpd_win_4:
 			case gpd_win_max_2:
 			case gpd_win_mini:
-				ret = read_from_ec(ORANGEPI_SENSOR_PWM_REG, 1, val);
+				ret = read_from_ec(GPD_SENSOR_PWM_REG, 1, val);
 				*val = (*val != PWM_MODE_AUTO);
 				return ret;
+			case orange_pi_neo:
+				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val);
 			case aok_zoe_a1:
 			case aya_neo_2:
 			case aya_neo_2s:
@@ -654,7 +654,7 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case gpd_win_max_2:
 			case gpd_win_mini:
 				val = (val * 243) / 255 + 1;
-				return write_to_ec(ORANGEPI_SENSOR_PWM_REG, val);
+				return write_to_ec(GPD_SENSOR_PWM_REG, val);
 			case orange_pi_neo:
 				return write_to_ec(ORANGEPI_SENSOR_PWM_REG, val);
 			case aya_neo_2:
