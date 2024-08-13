@@ -47,55 +47,45 @@ enum oxp_board {
 	aya_neo_air_1s,
 	aya_neo_air_plus_mendo,
 	aya_neo_air_pro,
+	aya_neo_flip,
 	aya_neo_geek,
 	aya_neo_geek_1s,
 	aya_neo_kun,
-	gpd_win_3,
-	gpd_win_4,
-	gpd_win_max_2,
-	gpd_win_mini,
 	orange_pi_neo,
 	oxp_2,
 	oxp_fly,
 	oxp_mini_amd,
 	oxp_mini_amd_a07,
 	oxp_mini_amd_pro,
+	oxp_x1,
 };
 
 static enum oxp_board board;
 
 /* Fan reading and PWM */
-#define OXP_SENSOR_FAN_REG              0x76 /* Fan reading is 2 registers long */
-#define OXP_SENSOR_PWM_ENABLE_REG       0x4A /* PWM enable is 1 register long */
-#define OXP_SENSOR_PWM_REG              0x4B /* PWM reading is 1 register long */
+#define OXP_SENSOR_FAN_REG             0x76 /* Fan reading is 2 registers long */
+#define OXP_SENSOR_PWM_ENABLE_REG      0x4A /* PWM enable is 1 register long */
+#define OXP_SENSOR_PWM_REG             0x4B /* PWM reading is 1 register long */
+#define PWM_MODE_AUTO                  0x00
+#define PWM_MODE_MANUAL                0x01
 
-#define ORANGEPI_SENSOR_FAN_REG         0x78 /* Fan reading is 2 registers long */
-#define ORANGEPI_SENSOR_PWM_ENABLE_REG  0x40 /* PWM enable is 1 register long */
-#define ORANGEPI_SENSOR_PWM_REG         0x38 /* PWM reading is 1 register long */
-
-/* GPD Win Mini doesn't have a separate enable register for the
- * fan. For the PWM register, 0 is auto, 1-244 is a manual value, and
- * 245-255 are undefined. This driver will scale to 0-255, and treat
- * PWM enable without a value as "set to manual, 70%." It uses the same fan
- * register as the OrangePi NEO.
- */
-#define GPD_SENSOR_PWM_REG              0x7A /* PWM reading is 1 register long */
-
-#define PWM_MODE_AUTO                   0x00 /* Value for fan auto mode */
-#define PWM_MODE_MANUAL                 0x01 /* Value for fan auto mode */
-#define GPD_PWM_MODE_MANUAL             0xAA /* Value for fan manual mode -- 70% */
+/* OrangePi fan eding and PWM */
+#define ORANGEPI_SENSOR_FAN_REG        0x78 /* Fan reading is 2 registers long */
+#define ORANGEPI_SENSOR_PWM_ENABLE_REG 0x40 /* PWM enable is 1 register long */
+#define ORANGEPI_SENSOR_PWM_REG        0x38 /* PWM reading is 1 register long */
 
 /* Turbo button takeover function
  * Different boards have different values and EC registers
  * for the same function
  */
-#define OXP_TURBO_SWITCH_REG            0xF1
-#define OXP_TURBO_TAKE_VAL              0x40
-#define OXP_TURBO_RETURN_VAL            0x00 /* Common return val */
+#define OXP_TURBO_SWITCH_REG           0xF1
+#define OXP_2_TURBO_SWITCH_REG         0xEB /* OXP2 and X1 */
+#define OXP_MINI_TURBO_SWITCH_REG      0x1E /* Mini AO7 */
 
-#define OXP_2_TURBO_SWITCH_REG          0xEB /* OXP2 and OXP2 Pro */
-#define OXP_MINI_TURBO_SWITCH_REG       0x1E /* Mini AO7 */
-#define OXP_MINI_TURBO_TAKE_VAL         0x01
+#define OXP_TURBO_TAKE_VAL             0x40
+#define OXP_MINI_TURBO_TAKE_VAL        0x01
+
+#define OXP_TURBO_RETURN_VAL           0x00 /* Common return val */
 
 static const struct dmi_system_id dmi_table[] = {
 	{
@@ -157,6 +147,13 @@ static const struct dmi_system_id dmi_table[] = {
 	{
 		.matches = {
 			DMI_MATCH(DMI_BOARD_VENDOR, "AYANEO"),
+			DMI_MATCH(DMI_BOARD_NAME, "FLIP"),
+		},
+		.driver_data = (void *)aya_neo_flip,
+	},
+	{
+		.matches = {
+			DMI_MATCH(DMI_BOARD_VENDOR, "AYANEO"),
 			DMI_EXACT_MATCH(DMI_BOARD_NAME, "GEEK"),
 		},
 		.driver_data = (void *)aya_neo_geek,
@@ -177,34 +174,6 @@ static const struct dmi_system_id dmi_table[] = {
 	},
 	{
 		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "GPD"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "G1618-03"),
-		},
-		.driver_data = (void *)gpd_win_3,
-	},
-	{
-		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "GPD"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "G1618-04"),
-		},
-		.driver_data = (void *)gpd_win_4,
-	},
-	{
-		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "GPD"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "G1619-04"),
-		},
-		.driver_data = (void *)gpd_win_max_2,
-	},
-	{
-		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "GPD"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "G1617-01"),
-		},
-		.driver_data = (void *)gpd_win_mini,
-	},
-	{
-		.matches = {
 			DMI_MATCH(DMI_BOARD_VENDOR, "OrangePi"),
 			DMI_EXACT_MATCH(DMI_BOARD_NAME, "NEO-01"),
 		},
@@ -220,21 +189,7 @@ static const struct dmi_system_id dmi_table[] = {
 	{
 		.matches = {
 			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 ARP23"),
-		},
-		.driver_data = (void *)oxp_2,
-	},
-	{
-		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 PRO ARP23P"),
-		},
-		.driver_data = (void *)oxp_2,
-	},
-	{
-		.matches = {
-			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
-			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 PRO ARP23P EVA-01"),
+			DMI_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 ARP23"),
 		},
 		.driver_data = (void *)oxp_2,
 	},
@@ -258,6 +213,13 @@ static const struct dmi_system_id dmi_table[] = {
 			DMI_EXACT_MATCH(DMI_BOARD_NAME, "ONEXPLAYER Mini Pro"),
 		},
 		.driver_data = (void *)oxp_mini_amd_pro,
+	},
+	{
+		.matches = {
+			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
+			DMI_MATCH(DMI_BOARD_NAME, "ONEXPLAYER X1"),
+		},
+		.driver_data = (void *)oxp_x1,
 	},
 	{},
 };
@@ -320,6 +282,7 @@ static int tt_toggle_enable(void)
 		val = OXP_TURBO_TAKE_VAL;
 		break;
 	case oxp_2:
+	case oxp_x1:
 		reg = OXP_2_TURBO_SWITCH_REG;
 		val = OXP_TURBO_TAKE_VAL;
 		break;
@@ -346,6 +309,7 @@ static int tt_toggle_disable(void)
 		val = OXP_TURBO_RETURN_VAL;
 		break;
 	case oxp_2:
+	case oxp_x1:
 		reg = OXP_2_TURBO_SWITCH_REG;
 		val = OXP_TURBO_RETURN_VAL;
 		break;
@@ -365,6 +329,7 @@ static umode_t tt_toggle_is_visible(struct kobject *kobj,
 	case oxp_fly:
 	case oxp_mini_amd_a07:
 	case oxp_mini_amd_pro:
+	case oxp_x1:
 		return attr->mode;
 	default:
 		break;
@@ -411,6 +376,7 @@ static ssize_t tt_toggle_show(struct device *dev,
 		reg = OXP_TURBO_SWITCH_REG;
 		break;
 	case oxp_2:
+	case oxp_x1:
 		reg = OXP_2_TURBO_SWITCH_REG;
 		break;
 	default:
@@ -430,14 +396,6 @@ static DEVICE_ATTR_RW(tt_toggle);
 static int oxp_pwm_enable(void)
 {
 	switch (board) {
-	case gpd_win_3:
-	case gpd_win_4:
-	case gpd_win_max_2:
-	case gpd_win_mini:
-		/* GPD has no separate enable register, instead, set the fan to
-		 * a safe default.
-		 */
-		return write_to_ec(GPD_SENSOR_PWM_REG, GPD_PWM_MODE_MANUAL);
 	case orange_pi_neo:
 		return write_to_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, PWM_MODE_MANUAL);
 	case aok_zoe_a1:
@@ -446,29 +404,25 @@ static int oxp_pwm_enable(void)
 	case aya_neo_air:
 	case aya_neo_air_plus_mendo:
 	case aya_neo_air_pro:
+	case aya_neo_flip:
 	case aya_neo_geek:
 	case aya_neo_geek_1s:
 	case aya_neo_kun:
-	case oxp_mini_amd:
-	case oxp_mini_amd_a07:
 	case oxp_2:
 	case oxp_fly:
+	case oxp_mini_amd:
+	case oxp_mini_amd_a07:
 	case oxp_mini_amd_pro:
+	case oxp_x1:
 		return write_to_ec(OXP_SENSOR_PWM_ENABLE_REG, PWM_MODE_MANUAL);
 	default:
 		return -EINVAL;
 	}
-
 }
 
 static int oxp_pwm_disable(void)
 {
 	switch (board) {
-	case gpd_win_3:
-	case gpd_win_4:
-	case gpd_win_max_2:
-	case gpd_win_mini:
-		return write_to_ec(GPD_SENSOR_PWM_REG, PWM_MODE_AUTO);
 	case orange_pi_neo:
 		return write_to_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, PWM_MODE_AUTO);
 	case aok_zoe_a1:
@@ -478,14 +432,16 @@ static int oxp_pwm_disable(void)
 	case aya_neo_air_1s:
 	case aya_neo_air_plus_mendo:
 	case aya_neo_air_pro:
+	case aya_neo_flip:
 	case aya_neo_geek:
 	case aya_neo_geek_1s:
 	case aya_neo_kun:
-	case oxp_mini_amd:
-	case oxp_mini_amd_a07:
 	case oxp_2:
 	case oxp_fly:
+	case oxp_mini_amd:
+	case oxp_mini_amd_a07:
 	case oxp_mini_amd_pro:
+	case oxp_x1:
 		return write_to_ec(OXP_SENSOR_PWM_ENABLE_REG, PWM_MODE_AUTO);
 	default:
 		return -EINVAL;
@@ -516,10 +472,6 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 		switch (attr) {
 		case hwmon_fan_input:
 			switch (board) {
-			case gpd_win_3:
-			case gpd_win_4:
-			case gpd_win_max_2:
-			case gpd_win_mini:
 			case orange_pi_neo:
 				return read_from_ec(ORANGEPI_SENSOR_FAN_REG, 2, val);
 			case aok_zoe_a1:
@@ -529,19 +481,20 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_1s:
 			case aya_neo_air_plus_mendo:
 			case aya_neo_air_pro:
+			case aya_neo_flip:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
 			case aya_neo_kun:
-			case oxp_mini_amd:
-			case oxp_mini_amd_a07:
 			case oxp_2:
 			case oxp_fly:
+			case oxp_mini_amd:
+			case oxp_mini_amd_a07:
 			case oxp_mini_amd_pro:
+			case oxp_x1:
 				return read_from_ec(OXP_SENSOR_FAN_REG, 2, val);
 			default:
 				break;
 			}
-
 		default:
 			break;
 		}
@@ -550,20 +503,12 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 		switch (attr) {
 		case hwmon_pwm_input:
 			switch (board) {
-			case gpd_win_3:
-			case gpd_win_4:
-			case gpd_win_max_2:
-			case gpd_win_mini:
-				ret = read_from_ec(GPD_SENSOR_PWM_REG, 1, val);
-				if (ret)
-					return ret;
-				if (*val != PWM_MODE_AUTO)
-					*val = ((*val - 1) * 255) / 243;
-				break;
 			case orange_pi_neo:
 				ret = read_from_ec(ORANGEPI_SENSOR_PWM_REG, 1, val);
 				if (ret)
 					return ret;
+				/* scale from range [1-244] */
+				*val = ((*val - 1) * 254 / 243) + 1;
 				break;
 			case aya_neo_2:
 			case aya_neo_2s:
@@ -571,6 +516,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_1s:
 			case aya_neo_air_plus_mendo:
 			case aya_neo_air_pro:
+			case aya_neo_flip:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
 			case aya_neo_kun:
@@ -585,6 +531,7 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_2:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
+			case oxp_x1:
 			default:
 				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
 				if (ret)
@@ -594,13 +541,6 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			return 0;
 		case hwmon_pwm_enable:
 			switch (board) {
-			case gpd_win_3:
-			case gpd_win_4:
-			case gpd_win_max_2:
-			case gpd_win_mini:
-				ret = read_from_ec(GPD_SENSOR_PWM_REG, 1, val);
-				*val = (*val != PWM_MODE_AUTO);
-				return ret;
 			case orange_pi_neo:
 				return read_from_ec(ORANGEPI_SENSOR_PWM_ENABLE_REG, 1, val);
 			case aok_zoe_a1:
@@ -610,23 +550,23 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_1s:
 			case aya_neo_air_plus_mendo:
 			case aya_neo_air_pro:
+			case aya_neo_flip:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
 			case aya_neo_kun:
-			case oxp_mini_amd:
-			case oxp_mini_amd_a07:
 			case oxp_2:
 			case oxp_fly:
+			case oxp_mini_amd:
+			case oxp_mini_amd_a07:
 			case oxp_mini_amd_pro:
+			case oxp_x1:
 				return read_from_ec(OXP_SENSOR_PWM_ENABLE_REG, 1, val);
 			default:
 				break;
 			}
-
 		default:
 			break;
 		}
-		break;
 	default:
 		break;
 	}
@@ -649,13 +589,9 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			if (val < 0 || val > 255)
 				return -EINVAL;
 			switch (board) {
-			case gpd_win_3:
-			case gpd_win_4:
-			case gpd_win_max_2:
-			case gpd_win_mini:
-				val = (val * 243) / 255 + 1;
-				return write_to_ec(GPD_SENSOR_PWM_REG, val);
 			case orange_pi_neo:
+				/* scale to range [1-244] */
+				val = ((val - 1) * 243 / 254) + 1;
 				return write_to_ec(ORANGEPI_SENSOR_PWM_REG, val);
 			case aya_neo_2:
 			case aya_neo_2s:
@@ -663,6 +599,7 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_air_1s:
 			case aya_neo_air_plus_mendo:
 			case aya_neo_air_pro:
+			case aya_neo_flip:
 			case aya_neo_geek:
 			case aya_neo_geek_1s:
 			case aya_neo_kun:
@@ -674,6 +611,7 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_2:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
+			case oxp_x1:
 				return write_to_ec(OXP_SENSOR_PWM_REG, val);
 			default:
 				break;
