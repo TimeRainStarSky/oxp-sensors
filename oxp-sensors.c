@@ -189,7 +189,7 @@ static const struct dmi_system_id dmi_table[] = {
 	{
 		.matches = {
 			DMI_MATCH(DMI_BOARD_VENDOR, "ONE-NETBOOK"),
-			DMI_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2 ARP23"),
+			DMI_MATCH(DMI_BOARD_NAME, "ONEXPLAYER 2"),
 		},
 		.driver_data = (void *)oxp_2,
 	},
@@ -525,13 +525,20 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
 				if (ret)
 					return ret;
+				/* scale from range [0-100] */
 				*val = (*val * 255) / 100;
 				break;
-			case aok_zoe_a1:
 			case oxp_2:
+			case oxp_x1:
+				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
+				if (ret)
+					return ret;
+				/* scale from range [0-184] */
+				*val = (*val * 255) / 184;
+				break;
+			case aok_zoe_a1:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
-			case oxp_x1:
 			default:
 				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
 				if (ret)
@@ -605,13 +612,17 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case aya_neo_kun:
 			case oxp_mini_amd:
 			case oxp_mini_amd_a07:
+				/* scale to range [0-100] */
 				val = (val * 100) / 255;
 				return write_to_ec(OXP_SENSOR_PWM_REG, val);
-			case aok_zoe_a1:
 			case oxp_2:
+			case oxp_x1:
+				/* scale to range [0-184] */
+				val = (val * 184) / 255;
+				return write_to_ec(OXP_SENSOR_PWM_REG, val);
+			case aok_zoe_a1:
 			case oxp_fly:
 			case oxp_mini_amd_pro:
-			case oxp_x1:
 				return write_to_ec(OXP_SENSOR_PWM_REG, val);
 			default:
 				break;
