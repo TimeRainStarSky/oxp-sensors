@@ -11,7 +11,7 @@
  * Old AMD boards use [0-100] as range in the EC, the written value is
  * scaled to accommodate for that. Newer boards like the mini PRO and
  * AOKZOE are not scaled but have the same EC layout. Newer models
- * like the @ and X1 are [0-184] and are scaled to 0-255. OrangePi
+ * like the 2 and X1 are [0-184] and are scaled to 0-255. OrangePi
  * are [1-244] and scaled to 0-255.
  *
  * Copyright (C) 2022 Joaquín I. Aramendía <samsagax@gmail.com>
@@ -68,6 +68,7 @@ static enum oxp_board board;
 /* Fan reading and PWM */
 #define OXP_SENSOR_FAN_REG             0x76 /* Fan reading is 2 registers long */
 #define OXP_2_SENSOR_FAN_REG           0x58 /* Fan reading is 2 registers long */
+#define OXP_X1_SENSOR_FAN_REG          0x58 /* Fan reading is 2 registers long */
 #define OXP_SENSOR_PWM_ENABLE_REG      0x4A /* PWM enable is 1 register long */
 #define OXP_SENSOR_PWM_REG             0x4B /* PWM reading is 1 register long */
 #define PWM_MODE_AUTO                  0x00
@@ -478,6 +479,10 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			switch (board) {
 			case orange_pi_neo:
 				return read_from_ec(ORANGEPI_SENSOR_FAN_REG, 2, val);
+			case oxp_2:
+				return read_from_ec(OXP_2_SENSOR_FAN_REG, 2, val);
+			case oxp_x1:
+				return read_from_ec(OXP_X1_SENSOR_FAN_REG, 2, val);
 			case aok_zoe_a1:
 			case aya_neo_2:
 			case aya_neo_2s:
@@ -494,9 +499,6 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 			case oxp_mini_amd_pro:
 				return read_from_ec(OXP_SENSOR_FAN_REG, 2, val);
-			case oxp_2:
-			case oxp_x1:
-				return read_from_ec(OXP_2_SENSOR_FAN_REG, 2, val);
 			default:
 				break;
 			}
@@ -703,18 +705,19 @@ static int __init oxp_platform_init(void)
 {
 	const struct dmi_system_id *dmi_entry;
 
-	/*
-	 * Have to check for AMD processor here because DMI strings are the
-	 * same between Intel and AMD boards, the only way to tell them apart
-	 * is the CPU.
-	 * Intel boards seem to have different EC registers and values to
-	 * read/write.
-	 */
 	dmi_entry = dmi_first_match(dmi_table);
-	if (!dmi_entry || boot_cpu_data.x86_vendor != X86_VENDOR_AMD)
+	if (!dmi_entry)
 		return -ENODEV;
 
 	board = (enum oxp_board)(unsigned long)dmi_entry->driver_data;
+
+	/*
+	 * Have to check for AMD processor here because DMI strings are the same
+	 * between Intel and AMD boards on older OneXPlayer devices, the only way
+	 * to tell them apart is the CPU. Old Intel boards have an unsupported EC.
+	 */
+	if (board == oxp_mini_amd && boot_cpu_data.x86_vendor != X86_VENDOR_AMD)
+		return -ENODEV;
 
 	oxp_platform_device =
 		platform_create_bundle(&oxp_platform_driver,
