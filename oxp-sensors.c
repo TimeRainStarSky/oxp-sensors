@@ -515,6 +515,14 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 				/* scale from range [1-244] */
 				*val = ((*val - 1) * 254 / 243) + 1;
 				break;
+			case oxp_2:
+			case oxp_x1:
+				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
+				if (ret)
+					return ret;
+				/* scale from range [0-184] */
+				*val = (*val * 255) / 184;
+				break;
 			case aya_neo_2:
 			case aya_neo_2s:
 			case aya_neo_air:
@@ -532,14 +540,6 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 					return ret;
 				/* scale from range [0-100] */
 				*val = (*val * 255) / 100;
-				break;
-			case oxp_2:
-			case oxp_x1:
-				ret = read_from_ec(OXP_SENSOR_PWM_REG, 1, val);
-				if (ret)
-					return ret;
-				/* scale from range [0-184] */
-				*val = (*val * 255) / 184;
 				break;
 			case aok_zoe_a1:
 			case oxp_fly:
@@ -605,6 +605,11 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 				/* scale to range [1-244] */
 				val = ((val - 1) * 243 / 254) + 1;
 				return write_to_ec(ORANGEPI_SENSOR_PWM_REG, val);
+			case oxp_2:
+			case oxp_x1:
+				/* scale to range [0-184] */
+				val = (val * 184) / 255;
+				return write_to_ec(OXP_SENSOR_PWM_REG, val);
 			case aya_neo_2:
 			case aya_neo_2s:
 			case aya_neo_air:
@@ -619,11 +624,6 @@ static int oxp_platform_write(struct device *dev, enum hwmon_sensor_types type,
 			case oxp_mini_amd_a07:
 				/* scale to range [0-100] */
 				val = (val * 100) / 255;
-				return write_to_ec(OXP_SENSOR_PWM_REG, val);
-			case oxp_2:
-			case oxp_x1:
-				/* scale to range [0-184] */
-				val = (val * 184) / 255;
 				return write_to_ec(OXP_SENSOR_PWM_REG, val);
 			case aok_zoe_a1:
 			case oxp_fly:
