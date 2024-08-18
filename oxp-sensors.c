@@ -68,7 +68,6 @@ static enum oxp_board board;
 /* Fan reading and PWM */
 #define OXP_SENSOR_FAN_REG             0x76 /* Fan reading is 2 registers long */
 #define OXP_2_SENSOR_FAN_REG           0x58 /* Fan reading is 2 registers long */
-#define OXP_X1_SENSOR_FAN_REG          0x58 /* Fan reading is 2 registers long */
 #define OXP_SENSOR_PWM_ENABLE_REG      0x4A /* PWM enable is 1 register long */
 #define OXP_SENSOR_PWM_REG             0x4B /* PWM reading is 1 register long */
 #define PWM_MODE_AUTO                  0x00
@@ -480,9 +479,8 @@ static int oxp_platform_read(struct device *dev, enum hwmon_sensor_types type,
 			case orange_pi_neo:
 				return read_from_ec(ORANGEPI_SENSOR_FAN_REG, 2, val);
 			case oxp_2:
-				return read_from_ec(OXP_2_SENSOR_FAN_REG, 2, val);
 			case oxp_x1:
-				return read_from_ec(OXP_X1_SENSOR_FAN_REG, 2, val);
+				return read_from_ec(OXP_2_SENSOR_FAN_REG, 2, val);
 			case aok_zoe_a1:
 			case aya_neo_2:
 			case aya_neo_2s:
